@@ -1,0 +1,48 @@
+name: Mobile CI/CD
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak Kodları Al
+        uses: actions/checkout@v4
+
+      - name: Java Kurulumu
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Gradle Önbelleği
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Android Bundle Oluştur
+        run: ./gradlew bundleRelease
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+
+      - name: Google Play Beta Dağıtımı
+        run: bundle exec fastlane android beta
+        env:
+          JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+
+  ios-build:
+    runs-on: macos-latest
+    steps:
+      - name: Kaynak Kodları Al
+        uses: actions/checkout@v4
+
+      - name: CocoaPods Bağımlılıkları
+        run: pod install
+
+      - name: iOS TestFlight Dağıtımı
+        run: bundle exec fastlane ios beta
+        env:
+          APP_STORE_CONNECT_API_KEY_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
